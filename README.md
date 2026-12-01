@@ -14,6 +14,24 @@
 - форма открывает чат в Telegram с готовым сообщением
 - адаптация под телефон, учёт настройки «уменьшить движение»
 
+## Скриншоты
+
+Дом собирается при прокрутке:
+
+| Начало | Сборка | Финал |
+| --- | --- | --- |
+| ![Дом разобран на слои](docs/screenshots/hero.jpg) | ![Второй этаж встаёт на место](docs/screenshots/build.jpg) | ![Вечер, в окнах горит свет](docs/screenshots/evening.jpg) |
+
+Проекты и цены:
+
+| Проекты | Цены |
+| --- | --- |
+| ![Три проекта домов](docs/screenshots/projects.jpg) | ![Примерные цены и состав работ](docs/screenshots/prices.jpg) |
+
+Кыргызская версия на телефоне:
+
+<img src="docs/screenshots/mobile-ky.jpg" alt="Кыргызская версия на телефоне" width="280">
+
 ## Стек
 
 Next.js 16, React 19, TypeScript, Three.js, GSAP ScrollTrigger, Tailwind CSS 4.
