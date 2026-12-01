@@ -224,7 +224,7 @@
   .hero-links, .hero-links a, .contact-lines a, .hero-langs a, .hero-projects, .hero-menu { transition: none; }
 }
 
-@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+@media (max-aspect-ratio: 6/5) {
   .hero[data-ready] { height: 250svh; }
   .hero-preview {
     inset: auto var(--gutter) 1.25rem;
@@ -243,7 +243,7 @@
   .hero-stages li { font-size: 1.0625rem; gap: 0.5rem; }
 }
 
-@media (min-width: 801px) and (max-width: 1100px) {
+@media (min-aspect-ratio: 1201/1000) and (max-width: 1100px) {
   .hero-copy p, .hero-final p:not(.hero-final-title) { max-width: 19rem; }
 }
 
@@ -261,4 +261,15 @@
   .hero-actions { column-gap: 0.625rem; }
   .hero-actions .btn { min-height: 3rem; padding-inline: 0.75rem; font-size: 0.9375rem; }
   .hero-projects { font-size: 0.875rem; }
+}
+
+/* Phones held sideways: text beside the house, sized to fit the height. */
+@media (min-aspect-ratio: 1201/1000) and (max-height: 520px) {
+  .hero-frame { height: 100svh; }
+  .hero-copy, .hero-final { top: calc(50% + 1.75rem); }
+  .hero-copy h1, .hero-final-title { font-size: clamp(1.5rem, 8vh, 2.5rem); }
+  .hero-copy p, .hero-final p:not(.hero-final-title) { margin: 0.625rem 0 0.75rem; max-width: 17rem; font-size: 0.9375rem; line-height: 1.4; }
+  .hero-actions .btn, .hero-final .btn { min-height: 2.75rem; padding-inline: 1rem; font-size: 0.9375rem; }
+  .hero-stages li { gap: 0.375rem; font-size: 0.9375rem; }
+  .hero-stages strong { font-size: 1.5rem; }
 }

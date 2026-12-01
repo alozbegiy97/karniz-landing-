@@ -46,6 +46,15 @@ export function Hero({ t }: { t: Content }) {
     let cancelled = false;
     const state = { p: 0 };
 
+    // Same condition as the stacked layout in hero.css.
+    const stacked = window.matchMedia("(max-aspect-ratio: 6/5)");
+    const texts = [...section.querySelectorAll<HTMLElement>(".hero-copy, .hero-final, .hero-stages li")];
+    const bottom = (item: HTMLElement) => item.offsetTop + item.offsetHeight;
+    const textLimits = () =>
+      stacked.matches
+        ? { start: bottom(texts[0]), end: Math.max(...texts.slice(1).map(bottom)) }
+        : null;
+
     const apply = () => {
       scene?.setProgress(state.p);
       section.style.setProperty("--dusk", String(gsap.utils.clamp(0, 1, (state.p - 0.78) / 0.16)));
@@ -59,11 +68,12 @@ export function Hero({ t }: { t: Content }) {
     import("./house-scene")
       .then(({ createHouseScene }) => {
         if (cancelled) return;
-        scene = createHouseScene(el);
+        scene = createHouseScene(el, textLimits);
         scene.resize();
         scene.setProgress(state.p);
         observer = new ResizeObserver(() => scene?.resize());
         observer.observe(el.parentElement!);
+        texts.forEach((item) => observer?.observe(item));
         section.dataset.ready = "";
         gsap.registerPlugin(ScrollTrigger);
         tween = gsap.to(state, {

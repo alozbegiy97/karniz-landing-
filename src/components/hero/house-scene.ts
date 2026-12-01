@@ -19,7 +19,14 @@ export type HouseScene = {
   dispose: () => void;
 };
 
-export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
+/** Where the text ends (px from the top) at the start and the end of the scroll. */
+export type TextLimits = { start: number; end: number };
+
+/** `textLimits` returns null when the text stands beside the house, not above it. */
+export function createHouseScene(
+  canvas: HTMLCanvasElement,
+  textLimits: () => TextLimits | null,
+): HouseScene {
   const small = window.innerWidth < 768;
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -253,6 +260,33 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
   let progress = 0;
   let width = 1;
   let height = 1;
+  let limits: TextLimits | null = null;
+
+  // Outline of the model: plot corners, tallest poplars and the moving roof.
+  const outline = [
+    [-10, -1.1, -7.5], [10, -1.1, -7.5], [-10, -1.1, 7.5], [10, -1.1, 7.5],
+    [-8.2, 8, -5.2], [8.6, 8.3, -5.6], [1.2, 7.4, -6.3], [8.9, 4.5, 5.2],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  const roofOutline = [
+    [-1.9, 7.6, -4], [7.7, 7.4, -4], [-1.9, 6.6, 4.5], [7.7, 6.6, 4.5],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  const point = new THREE.Vector3();
+  /** Top and bottom of the model on screen, px. */
+  const extent = () => {
+    let top = Infinity;
+    let bottom = -Infinity;
+    const add = (v: THREE.Vector3, lift: number) => {
+      point.copy(v);
+      point.y += lift;
+      point.project(camera);
+      const y = ((1 - point.y) / 2) * height;
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    };
+    for (const v of outline) add(v, 0);
+    for (const v of roofOutline) add(v, roof.position.y);
+    return { top, bottom };
+  };
 
   const draw = () => {
     const p = progress;
@@ -280,33 +314,47 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
     for (const l of lamps) l.intensity = 34 * dusk;
 
     const aspect = width / height;
-    const wide = aspect > 1;
+    const wide = !limits;
     const compact = !wide && width <= 360;
     const t = smooth(range(p, 0, 0.9));
     const close = smooth(range(p, 0.34, 0.9));
-    const fitH = lerp(20, 11, close) / (VIEW * (wide ? 0.82 : 0.48));
+    const fitH = wide ? lerp(20, 11, close) / (VIEW * (height <= 520 ? 0.68 : 0.82)) : 0;
     const fitW = 23 / (VIEW * aspect * (wide ? 0.6 : compact ? 0.87 : 1));
-    const distance = Math.max(fitH, fitW);
+    let distance = Math.max(fitH, fitW);
     const az = THREE.MathUtils.degToRad(lerp(50, 24, t));
     const el = THREE.MathUtils.degToRad(lerp(22, 13, t));
     target.set(0.4, lerp(6, 2.9, close), 0);
-    camera.position.set(
-      target.x + Math.sin(az) * Math.cos(el) * distance,
-      target.y + Math.sin(el) * distance,
-      target.z + Math.cos(az) * Math.cos(el) * distance,
-    );
-    camera.lookAt(target);
     camera.aspect = aspect;
-    camera.far = distance + 60;
-    // Push the house away from the text: right on desktop, down on phones.
-    camera.setViewOffset(
-      width,
-      height,
-      wide ? -width * 0.19 : 0,
-      wide ? 0 : -height * (compact ? 0.22 : 0.19),
-      width,
-      height,
-    );
+    const place = () => {
+      camera.position.set(
+        target.x + Math.sin(az) * Math.cos(el) * distance,
+        target.y + Math.sin(el) * distance,
+        target.z + Math.cos(az) * Math.cos(el) * distance,
+      );
+      camera.lookAt(target);
+      camera.far = distance + 60;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    };
+    let shiftX = -width * 0.19;
+    let shiftY = 0;
+    camera.clearViewOffset();
+    if (limits) {
+      // Text is above: fit the whole model into the space left under it.
+      const from = lerp(limits.start, limits.end, close) + 12;
+      const free = Math.max(80, height - 20 - from);
+      place();
+      let box = extent();
+      for (let i = 0; i < 3 && box.bottom - box.top > free; i++) {
+        distance *= ((box.bottom - box.top) / free) * 1.005;
+        place();
+        box = extent();
+      }
+      shiftX = 0;
+      shiftY = (box.top + box.bottom) / 2 - (from + free / 2);
+    }
+    place();
+    camera.setViewOffset(width, height, shiftX, shiftY, width, height);
     renderer.render(scene, camera);
   };
 
@@ -315,6 +363,7 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
     if (!parent) return;
     width = Math.max(1, parent.clientWidth);
     height = Math.max(1, parent.clientHeight);
+    limits = textLimits();
     renderer.setSize(width, height, false);
     draw();
   };
